@@ -21,9 +21,23 @@ export class TasksController {
     return this.tasksService.create(createTaskDto, user.sub);
   }
 
+  @Post(':taskId/tags/:tagId')
+  addTag(
+    @Param('taskId', PositiveIntIdPipe) taskId: string,
+    @Param('tagId', PositiveIntIdPipe) tagId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.tasksService.addTag(Number(taskId), Number(tagId), user.sub);
+  }
+
   @Get()
   findAll(@Query() query: TasksQueryDto, @CurrentUser() user: AuthUser) {
     return this.tasksService.findAll(user.sub, query);
+  }
+
+  @Get('stats')
+  getStats(@CurrentUser() user: AuthUser) {
+    return this.tasksService.getStats(user.sub);
   }
 
   @Get(':id')
@@ -41,6 +55,15 @@ export class TasksController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.tasksService.update(Number(id), updateTaskDto, user.sub);
+  }
+
+  @Delete(':taskId/tags/:tagId')
+  removeTag(
+    @Param('taskId', PositiveIntIdPipe) taskId: string,
+    @Param('tagId', PositiveIntIdPipe) tagId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.tasksService.removeTag(Number(taskId), Number(tagId), user.sub);
   }
 
   @Delete(':id')

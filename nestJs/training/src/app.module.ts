@@ -9,6 +9,7 @@ import { APP_FILTER } from '@nestjs/core';
 import { AuthModule } from './auth/auth.module.js';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor.js';
+import { TagsModule } from './tags/tags.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -22,6 +23,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     TasksModule,
     PrismaModule,
     AuthModule,
+    TagsModule,
   ],
   controllers: [AppController],
   providers: [
