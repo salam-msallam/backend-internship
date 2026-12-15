@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  VOLUNTEER
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(VOLUNTEER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  distributions Distribution[]
+}
+
+model Family {
+  id           Int      @id @default(autoincrement())
+  fatherName   String
+  phone        String   @unique
+  region       String
+  membersCount Int
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  distributions Distribution[]
+
+  @@index([membersCount, id])
+  @@index([createdAt, id])
+}
+
+model Campaign {
+  id                 Int      @id @default(autoincrement())
+  name               String
+  date               DateTime
+  totalBaskets       Int
+  distributedBaskets Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  distributions Distribution[]
+
+  @@index([date, id])
+}
+
+model Distribution {
+  id            Int      @id @default(autoincrement())
+  familyId      Int
+  campaignId    Int
+  volunteerId   Int
+  distributedAt DateTime @default(now())
+
+  family    Family   @relation(fields: [familyId], references: [id])
+  campaign  Campaign @relation(fields: [campaignId], references: [id])
+  volunteer User     @relation(fields: [volunteerId], references: [id])
+
+  @@unique([familyId, campaignId])
+  @@index([campaignId])
+  @@index([volunteerId])
+}

@@ -1,0 +1,32 @@
+import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
+import { Role } from '../generated/prisma/enums.js';
+import { CreateFamilyDto } from './dto/create-family.dto.js';
+import { ListFamiliesQueryDto } from './dto/list-families-query.dto.js';
+import { FamiliesService } from './families.service.js';
+
+@ApiTags('Families')
+@ApiBearerAuth()
+@Controller('families')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.ADMIN, Role.VOLUNTEER)
+export class FamiliesController {
+  constructor(private readonly familiesService: FamiliesService) {}
+
+  @Post()
+  @ApiOperation({ summary: 'Register a family' })
+  create(@Body() createFamilyDto: CreateFamilyDto) {
+    return this.familiesService.create(createFamilyDto);
+  }
+
+  @Get()
+  @ApiOperation({
+    summary: 'Search and browse families using cursor pagination',
+  })
+  findAll(@Query() query: ListFamiliesQueryDto) {
+    return this.familiesService.findAll(query);
+  }
+}
