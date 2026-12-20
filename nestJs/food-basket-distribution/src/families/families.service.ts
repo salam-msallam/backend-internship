@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
+import { POSTGRES_INTEGER_MAX } from '../common/database-limits.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateFamilyDto } from './dto/create-family.dto.js';
@@ -11,6 +12,7 @@ import {
   type ListFamiliesQueryDto,
   SortOrder,
 } from './dto/list-families-query.dto.js';
+import type { UpdateFamilyRegionDto } from './dto/update-family-region.dto.js';
 
 interface FamilyCursor {
   version: 1;
@@ -36,30 +38,25 @@ export class FamiliesService {
       throw new ConflictException('Phone number is already in use');
     }
 
-    try {
-      return await this.prisma.family.create({
-        data: {
-          fatherName: createFamilyDto.fatherName.trim(),
-          phone,
-          region: createFamilyDto.region.trim(),
-          membersCount: createFamilyDto.membersCount,
-        },
-      });
-    } catch (error) {
-      if (this.isUniqueConstraintError(error)) {
-        throw new ConflictException('Phone number is already in use');
-      }
-
-      throw error;
-    }
+    return this.prisma.family.create({
+      data: {
+        fatherName: createFamilyDto.fatherName.trim(),
+        phone,
+        region: createFamilyDto.region.trim(),
+        membersCount: createFamilyDto.membersCount,
+      },
+    });
   }
 
   async findAll(query: ListFamiliesQueryDto) {
     const cursor = query.cursor ? this.decodeCursor(query.cursor, query) : null;
+    const escapedSearch = query.search
+      ? this.escapeLikePattern(query.search)
+      : undefined;
     const searchWhere: Prisma.FamilyWhereInput | undefined = query.search
       ? {
           fatherName: {
-            contains: query.search,
+            contains: escapedSearch,
             mode: 'insensitive',
           },
         }
@@ -94,6 +91,13 @@ export class FamiliesService {
             : null,
       },
     };
+  }
+
+  updateRegion(id: number, updateFamilyRegionDto: UpdateFamilyRegionDto) {
+    return this.prisma.family.update({
+      where: { id },
+      data: { region: updateFamilyRegionDto.region.trim() },
+    });
   }
 
   private buildCursorWhere(cursor: FamilyCursor): Prisma.FamilyWhereInput {
@@ -160,7 +164,10 @@ export class FamiliesService {
         cursor.sortBy === query.sortBy &&
         cursor.sortOrder === query.sortOrder &&
         cursor.search === expectedSearch;
-      const hasValidId = Number.isInteger(cursor.id) && Number(cursor.id) > 0;
+      const hasValidId =
+        Number.isInteger(cursor.id) &&
+        Number(cursor.id) > 0 &&
+        Number(cursor.id) <= POSTGRES_INTEGER_MAX;
       const hasValidValue =
         cursor.sortBy === FamilySortBy.MEMBERS_COUNT
           ? Number.isInteger(cursor.value) && Number(cursor.value) > 0
@@ -183,12 +190,7 @@ export class FamiliesService {
     return phone.trim().replace(/[\s()-]/g, '');
   }
 
-  private isUniqueConstraintError(error: unknown): boolean {
-    return (
-      typeof error === 'object' &&
-      error !== null &&
-      'code' in error &&
-      error.code === 'P2002'
-    );
+  private escapeLikePattern(value: string): string {
+    return value.replace(/[\\%_]/g, (character) => `\\${character}`);
   }
 }

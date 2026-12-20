@@ -1,6 +1,5 @@
 import {
   ConflictException,
-  HttpException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -31,7 +30,7 @@ export class DistributionsService {
           continue;
         }
 
-        throw this.mapError(error);
+        throw error;
       }
     }
 
@@ -70,18 +69,19 @@ export class DistributionsService {
           );
         }
 
-        const incrementedCampaign = await tx.$queryRaw<Array<{ id: number }>>`
-          UPDATE "Campaign"
-          SET
-            "distributedBaskets" = "distributedBaskets" + 1,
-            "updatedAt" = CURRENT_TIMESTAMP
-          WHERE
-            "id" = ${campaignId}
-            AND "distributedBaskets" < "totalBaskets"
-          RETURNING "id"
-        `;
+        const incrementedCampaign = await tx.campaign.updateMany({
+          where: {
+            id: campaignId,
+            distributedBaskets: {
+              lt: tx.campaign.fields.totalBaskets,
+            },
+          },
+          data: {
+            distributedBaskets: { increment: 1 },
+          },
+        });
 
-        if (incrementedCampaign.length === 0) {
+        if (incrementedCampaign.count === 0) {
           const campaign = await tx.campaign.findUnique({
             where: { id: campaignId },
             select: { id: true },
@@ -138,33 +138,6 @@ export class DistributionsService {
         timeout: 10_000,
       },
     );
-  }
-
-  private mapError(error: unknown): Error {
-    if (error instanceof HttpException) {
-      return error;
-    }
-
-    if (this.isPrismaError(error, 'P2002')) {
-      return new ConflictException(
-        'This family has already received a basket from this campaign',
-      );
-    }
-
-    if (
-      this.isPrismaError(error, 'P2003') ||
-      this.isPrismaError(error, 'P2025')
-    ) {
-      return new NotFoundException('Family, campaign, or volunteer not found');
-    }
-
-    if (this.isPrismaError(error, 'P2034')) {
-      return new ConflictException(
-        'Distribution could not be completed due to concurrent requests; try again',
-      );
-    }
-
-    return error instanceof Error ? error : new Error('Distribution failed');
   }
 
   private isPrismaError(error: unknown, code: string): boolean {

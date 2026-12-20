@@ -21,37 +21,20 @@ export class UsersService {
 
     const hashedPassword = await bcrypt.hash(createVolunteerDto.password, 12);
 
-    try {
-      return await this.prisma.user.create({
-        data: {
-          name: createVolunteerDto.name.trim(),
-          email,
-          password: hashedPassword,
-          role: Role.VOLUNTEER,
-        },
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          role: true,
-          createdAt: true,
-        },
-      });
-    } catch (error) {
-      if (this.isUniqueConstraintError(error)) {
-        throw new ConflictException('Email is already in use');
-      }
-
-      throw error;
-    }
-  }
-
-  private isUniqueConstraintError(error: unknown): boolean {
-    return (
-      typeof error === 'object' &&
-      error !== null &&
-      'code' in error &&
-      error.code === 'P2002'
-    );
+    return this.prisma.user.create({
+      data: {
+        name: createVolunteerDto.name.trim(),
+        email,
+        password: hashedPassword,
+        role: Role.VOLUNTEER,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        createdAt: true,
+      },
+    });
   }
 }

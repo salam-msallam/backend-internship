@@ -3,7 +3,6 @@ import {
   Controller,
   Get,
   Param,
-  ParseIntPipe,
   Post,
   Query,
   UseGuards,
@@ -19,6 +18,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { Role } from '../generated/prisma/enums.js';
 import { CampaignsService } from './campaigns.service.js';
+import { CampaignIdParamDto } from './dto/campaign-id-param.dto.js';
 import { CampaignReportQueryDto } from './dto/campaign-report-query.dto.js';
 import { CreateCampaignDto } from './dto/create-campaign.dto.js';
 
@@ -48,15 +48,15 @@ export class CampaignsController {
   @ApiParam({
     name: 'id',
     type: Number,
-    description: 'Positive campaign ID',
+    description: 'Campaign ID between 1 and 2147483647',
   })
   @ApiOperation({
     summary: 'Get campaign basket totals and families that have not received',
   })
   getReport(
-    @Param('id', ParseIntPipe) campaignId: number,
+    @Param() params: CampaignIdParamDto,
     @Query() query: CampaignReportQueryDto,
   ) {
-    return this.campaignsService.getReport(campaignId, query);
+    return this.campaignsService.getReport(params.id, query);
   }
 }

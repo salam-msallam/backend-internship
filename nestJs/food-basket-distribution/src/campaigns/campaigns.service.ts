@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { POSTGRES_INTEGER_MAX } from '../common/database-limits.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CampaignReportQueryDto } from './dto/campaign-report-query.dto.js';
 import type { CreateCampaignDto } from './dto/create-campaign.dto.js';
@@ -131,7 +132,8 @@ export class CampaignsService {
         cursor.version !== 1 ||
         cursor.campaignId !== campaignId ||
         !Number.isInteger(cursor.familyId) ||
-        Number(cursor.familyId) <= 0
+        Number(cursor.familyId) <= 0 ||
+        Number(cursor.familyId) > POSTGRES_INTEGER_MAX
       ) {
         throw new Error('Invalid cursor data');
       }
